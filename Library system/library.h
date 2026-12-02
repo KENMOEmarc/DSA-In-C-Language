@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* ===================== CONSTANTES ===================== */
 
@@ -11,6 +12,7 @@
 #define MAX_AUTHOR  32
 #define MAX_NAME    32
 #define MAX_SURNAME 32
+#define LOAN_PERIOD_DAYS 14
 
 /* ===================== TYPES ===================== */
 
@@ -39,6 +41,9 @@ typedef struct Book {
     int  ISBN;
     int  pubYear;
     Boolean availability;
+    int  borrower_id;
+    time_t borrowed_at;
+    time_t due_at;
 
     void (*init_book)(struct Book*);
     void (*set_availability)(Boolean, struct Book*);
@@ -119,6 +124,9 @@ BList   add_first_b(BList list, const Book* book);
 BList   remove_last_b(BList list);
 BList   remove_first_b(BList list);
 void    clear_list_b(BList list);
+void    print_overdue_books(BList list);
+Boolean save_library_data(const char* filename, BList library, SList subscribers);
+Boolean load_library_data(const char* filename, BList* library, SList* subscribers);
 
 /* ---- Liste des abonnés ---- */
 
