@@ -3,6 +3,8 @@
 #include <string.h>
 #include "library.h"
 
+#define DATA_FILE "library_data.txt"
+
 // Variables globales
 BList library = NULL;
 SList subscribers = NULL;
@@ -19,19 +21,30 @@ void clear_buffer(void);
 void search_book_by_isbn(void);
 void search_subscriber_by_id(void);
 void display_subscriber_history(void);
+void display_overdue_books(void);
 
 int main(void) {
     printf("=============================\n");
     printf("   LIBRARY MANAGEMENT SYSTEM\n");
     printf("=============================\n");
 
-    // Initialisation des listes
+    // Chargement des données sauvegardées
     library = new_list_b();
     subscribers = new_subList();
+    if (load_library_data(DATA_FILE, &library, &subscribers)) {
+        printf("Saved library data loaded successfully.\n");
+    } else {
+        printf("No saved data found (or data file is invalid); starting empty.\n");
+    }
 
     display_menu();
 
-    // Nettoyage
+    if (save_library_data(DATA_FILE, library, subscribers)) {
+        printf("Library data saved to %s.\n", DATA_FILE);
+    } else {
+        fprintf(stderr, "Could not save library data to %s.\n", DATA_FILE);
+    }
+
     clear_list_b(library);
     clear_list(subscribers);
 
@@ -52,11 +65,13 @@ void display_menu(void) {
         printf("7. Search for a book by ISBN\n");
         printf("8. Search for a subscriber by ID\n");
         printf("9. Display subscriber history\n");
+        printf("10. Display overdue books\n");
         printf("0. Exit\n");
         printf("=============================\n");
         printf("Your choice: ");
 
         if (scanf("%d", &choice) != 1) {
+            if (feof(stdin)) break;
             printf("Invalid input!\n");
             clear_buffer();
             continue;
@@ -73,6 +88,7 @@ void display_menu(void) {
             case 7: search_book_by_isbn(); break;
             case 8: search_subscriber_by_id(); break;
             case 9: display_subscriber_history(); break;
+            case 10: display_overdue_books(); break;
             case 0: printf("Goodbye!\n"); break;
             default: printf("Invalid choice!\n");
         }
@@ -142,14 +158,10 @@ void borrow_book(void) {
     printf("Available books:\n");
     BList temp_book = library;
     int book_count = 0;
-    int available_book[100]; // Tableau pour stocker les indices des livres disponibles
-    int book_index = 0;
-
     while (temp_book != NULL) {
         if (temp_book->book.availability == True) {
             printf("%d. ", ++book_count);
             temp_book->book.info(&temp_book->book);
-            available_book[book_index++] = book_count;
         }
         temp_book = temp_book->next;
     }
@@ -348,6 +360,229 @@ void search_book_by_isbn(void) {
     }
 }
 
+void search_books_by_title_or_author(void) {
+    printf("\n--- SEARCH BOOKS BY TITLE OR AUTHOR ---\n");
+    if (is_empty_list_b(library)) {
+        printf("No books in the library.\n");
+        return;
+    }
+
+    int field;
+    char query[MAX_TITLE];
+    printf("Search by 1. title or 2. author: ");
+    if (scanf("%d", &field) != 1 || (field != 1 && field != 2)) {
+        printf("Invalid search field!\n");
+        clear_buffer();
+        return;
+    }
+    printf("Enter search text: ");
+    if (scanf("%63s", query) != 1) {
+        printf("Invalid search text!\n");
+        clear_buffer();
+        return;
+    }
+    clear_buffer();
+
+    int matches = 0;
+    for (BList current = library; current; current = current->next) {
+        const char* value = field == 1 ? current->book.title : current->book.author;
+        if (contains_text_case_insensitive(value, query)) {
+            printf("%d. ", ++matches);
+            current->book.info(&current->book);
+        }
+    }
+    if (matches == 0) printf("No matching books found.\n");
+}
+
+void edit_book(void) {
+    printf("\n--- EDIT A BOOK COPY ---\n");
+    int isbn;
+    printf("Enter ISBN: ");
+    if (scanf("%d", &isbn) != 1) {
+        printf("Invalid ISBN!\n");
+        clear_buffer();
+        return;
+    }
+    clear_buffer();
+
+    int copies = count_book_copies(library, isbn);
+    if (copies == 0) {
+        printf("Book with ISBN %d is not found.\n", isbn);
+        return;
+    }
+
+    for (int i = 1; i <= copies; i++) {
+        BList copy = find_book_copy(library, isbn, i);
+        printf("%d. ", i);
+        copy->book.info(&copy->book);
+    }
+
+    int choice;
+    printf("Select copy number to edit: ");
+    if (scanf("%d", &choice) != 1) {
+        printf("Invalid copy selection!\n");
+        clear_buffer();
+        return;
+    }
+    clear_buffer();
+    BList selected = find_book_copy(library, isbn, choice);
+    if (!selected) {
+        printf("Invalid copy selection!\n");
+        return;
+    }
+
+    char title[MAX_TITLE];
+    char author[MAX_AUTHOR];
+    int new_isbn;
+    int year;
+    printf("New title: ");
+    if (scanf("%63s", title) != 1) {
+        printf("Invalid title!\n");
+        clear_buffer();
+        return;
+    }
+    printf("New author: ");
+    if (scanf("%31s", author) != 1) {
+        printf("Invalid author!\n");
+        clear_buffer();
+        return;
+    }
+    printf("New ISBN: ");
+    if (scanf("%d", &new_isbn) != 1) {
+        printf("Invalid ISBN!\n");
+        clear_buffer();
+        return;
+    }
+    printf("New publication year: ");
+    if (scanf("%d", &year) != 1) {
+        printf("Invalid year!\n");
+        clear_buffer();
+        return;
+    }
+    clear_buffer();
+
+    strcpy(selected->book.title, title);
+    strcpy(selected->book.author, author);
+    selected->book.ISBN = new_isbn;
+    selected->book.pubYear = year;
+    printf("Book copy updated successfully.\n");
+}
+
+void delete_book(void) {
+    printf("\n--- DELETE A BOOK COPY ---\n");
+    int isbn;
+    printf("Enter ISBN: ");
+    if (scanf("%d", &isbn) != 1) {
+        printf("Invalid ISBN!\n");
+        clear_buffer();
+        return;
+    }
+    clear_buffer();
+
+    int copies = count_book_copies(library, isbn);
+    if (copies == 0) {
+        printf("Book with ISBN %d is not found.\n", isbn);
+        return;
+    }
+    for (int i = 1; i <= copies; i++) {
+        BList copy = find_book_copy(library, isbn, i);
+        printf("%d. ", i);
+        copy->book.info(&copy->book);
+    }
+
+    int choice;
+    printf("Select copy number to delete: ");
+    if (scanf("%d", &choice) != 1) {
+        printf("Invalid copy selection!\n");
+        clear_buffer();
+        return;
+    }
+    clear_buffer();
+    BList selected = find_book_copy(library, isbn, choice);
+    if (!selected) {
+        printf("Invalid copy selection!\n");
+        return;
+    }
+    if (!selected->book.availability) {
+        printf("A borrowed copy cannot be deleted. Return it first.\n");
+        return;
+    }
+
+    BList* link = &library;
+    while (*link != selected) link = &(*link)->next;
+    *link = selected->next;
+    free(selected);
+    printf("Book copy deleted successfully.\n");
+}
+
+void edit_subscriber(void) {
+    printf("\n--- EDIT A SUBSCRIBER ---\n");
+    int id;
+    printf("Enter subscriber ID: ");
+    if (scanf("%d", &id) != 1) {
+        printf("Invalid ID!\n");
+        clear_buffer();
+        return;
+    }
+    clear_buffer();
+
+    SList selected = find_subscriber(subscribers, id);
+    if (!selected) {
+        printf("Subscriber with ID %d is not found.\n", id);
+        return;
+    }
+
+    char name[MAX_NAME];
+    char surname[MAX_SURNAME];
+    printf("New first name: ");
+    if (scanf("%31s", name) != 1) {
+        printf("Invalid name!\n");
+        clear_buffer();
+        return;
+    }
+    printf("New last name: ");
+    if (scanf("%31s", surname) != 1) {
+        printf("Invalid surname!\n");
+        clear_buffer();
+        return;
+    }
+    clear_buffer();
+    strcpy(selected->subscriber.name, name);
+    strcpy(selected->subscriber.surname, surname);
+    printf("Subscriber updated successfully.\n");
+}
+
+void delete_subscriber(void) {
+    printf("\n--- DELETE A SUBSCRIBER ---\n");
+    int id;
+    printf("Enter subscriber ID: ");
+    if (scanf("%d", &id) != 1) {
+        printf("Invalid ID!\n");
+        clear_buffer();
+        return;
+    }
+    clear_buffer();
+
+    SList selected = find_subscriber(subscribers, id);
+    if (!selected) {
+        printf("Subscriber with ID %d is not found.\n", id);
+        return;
+    }
+    for (BList current = library; current; current = current->next) {
+        if (!current->book.availability && current->book.borrower_id == id) {
+            printf("Subscriber has books on loan; return them before deletion.\n");
+            return;
+        }
+    }
+
+    SList* link = &subscribers;
+    while (*link != selected) link = &(*link)->next;
+    *link = selected->next;
+    selected->subscriber.history = clear_stack(selected->subscriber.history);
+    free(selected);
+    printf("Subscriber deleted successfully.\n");
+}
+
 void search_subscriber_by_id(void) {
     printf("\n--- SEARCH SUBSCRIBER BY ID ---\n");
 
@@ -424,6 +659,11 @@ void display_subscriber_history(void) {
     } else {
         printf("Subscriber not found!\n");
     }
+}
+
+void display_overdue_books(void) {
+    printf("\n--- OVERDUE BOOKS ---\n");
+    print_overdue_books(library);
 }
 
 void clear_buffer(void) {
