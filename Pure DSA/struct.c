@@ -6,14 +6,16 @@
 //-------------------------------------------------PLayer---------------------------------------//
 
 void attack(Player *player){
-		
-	if(player->hp <= 0)
-		printf("Game over %s lose!",player->name);
 	player->hp -= 10;	
+	if(player->hp < 0)
+		player->hp = 0;
+	if(player->hp == 0)
+		printf("Game over %s lose!",player->name);
 }
 
 void updateName(Player *player,char newName[15]){
-	strcpy(player -> name, newName);
+	strncpy(player -> name, newName, sizeof(player -> name) - 1);
+	player -> name[sizeof(player -> name) - 1] = '\0';
 }
 
 //-------------------------------------------------Stack-----------------------------------------//
@@ -44,8 +46,7 @@ Stack new_stack(void){
 	}
 	
 	Stack pop_stack(Stack stack){
-		
-		Stack *element = NULL;
+		Stack element = NULL;
 		
 		if(is_empty_stack(stack) == true)
 			return new_stack();
@@ -57,8 +58,17 @@ Stack new_stack(void){
 	}
 	
 	Stack clear_stack(Stack stack){
-		return clear_stack(pop_stack(stack));
+		while (!is_empty_stack(stack))
+			stack = pop_stack(stack);
+		return stack;
 	}
+
+void peek_stack(Stack stack){
+	if (is_empty_stack(stack))
+		return;
+	printf("ID: %d, Name: %s, Pseudo: %s, HP: %d\n",
+		stack->player.id, stack->player.name, stack->player.pseudo, stack->player.hp);
+}
 	
 	void print_stack(Stack stack){
 		if(is_empty_stack(stack) == true){
@@ -66,11 +76,7 @@ Stack new_stack(void){
 			return;
 		}
 		
-		while(! (is_empty_stack(stack) == true) ){
-			if (stack -> player.pseudo != NULL){
-				break;
-			}
-			
+		while (!is_empty_stack(stack)) {
 			printf("\n|%d|\n", stack -> player.id);
 			printf("|%s|\n", stack -> player.name);
 			printf("|%s|\n", stack -> player.pseudo);
@@ -86,7 +92,7 @@ Stack new_stack(void){
 		}
 		
 		while((is_empty_stack(stack) == false)){
-			if (stack -> player.pseudo == pseudo){
+			if (strcmp(stack -> player.pseudo, pseudo) == 0){
 				return true;
 			}
 			stack = stack -> next; 
@@ -96,7 +102,9 @@ Stack new_stack(void){
 
     //--------------------------------------------Queue--------------------------------------------//
 
-    static int queue_length;
+QueueElement *first = NULL;
+QueueElement *last = NULL;
+int queue_length = 0;
 	
 	Boolean is_empty_queue(){
 		if (last == NULL && first == NULL)
@@ -138,8 +146,11 @@ Stack new_stack(void){
 		}
 		
 		if (first == last){
+			QueueElement *temp = first;
 			first = NULL;
 			last = NULL;
+			free(temp);
+			queue_length--;
 			return;
 		}
 
@@ -174,11 +185,12 @@ Stack new_stack(void){
 			return false;
 		}
 		
-		while((is_empty_queue() == false)){
-			if (first -> player.pseudo == pseudo){
+		QueueElement *current = first;
+		while (current != NULL){
+			if (strcmp(current -> player.pseudo, pseudo) == 0){
 				return true;
 			}
-			first = first -> next; 
+			current = current -> next;
 		}
 		return false;
 	}
@@ -225,7 +237,7 @@ Stack new_stack(void){
 		}
 		
 		while((is_empty_list(list) == false)){
-			if (list -> player.pseudo == pseudo){
+			if (strcmp(list -> player.pseudo, pseudo) == 0){
 				return true;
 			}
 			list = list -> next; 
@@ -234,17 +246,15 @@ Stack new_stack(void){
 	}
 
 	List add_last(List list, Player *new_player){ 
-		PlayerList *element = NULL;
-		element = malloc(sizeof(*element));
-		
-		if(element == NULL){
-			fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
-			exit(EXIT_FAILURE);
-		}
-
 		if (searchPlayer(list, new_player -> pseudo) == true){
 			printf("This element already exist in the List!\n ");
 			return list;	
+		}
+
+		PlayerList *element = malloc(sizeof(*element));
+		if(element == NULL){
+			fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
+			exit(EXIT_FAILURE);
 		}
 		
 		element -> player.id = new_player -> id;
@@ -267,17 +277,15 @@ Stack new_stack(void){
 	}
 
 	List add_first(List list, Player *new_player){
-		PlayerList *element = NULL;
-		element = malloc(sizeof(*element));
-		
-		if(element == NULL){
-			fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
-			exit(EXIT_FAILURE);
-		}
-
 		if (searchPlayer(list, new_player -> pseudo) == true){
 			printf("This element already exist in the List!\n ");
 			return list;	
+		}
+
+		PlayerList *element = malloc(sizeof(*element));
+		if(element == NULL){
+			fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
+			exit(EXIT_FAILURE);
 		}
 		
 		element -> player.id = new_player -> id;
@@ -318,16 +326,9 @@ Stack new_stack(void){
 	List remove_first(List list){
 
 		if (is_empty_list(list) == true)
-			return new_list;
+			return new_list();
 
-		PlayerList *element = NULL;
-		element = malloc(sizeof(*element));
-		
-		if(element == NULL){
-			fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
-			exit(EXIT_FAILURE);
-		}
-		element = list -> next;
+		PlayerList *element = list -> next;
 		free(list);
 		return element;
 	}
@@ -359,7 +360,7 @@ Stack new_stack(void){
 	void printLinkedList(LinkedList linkedList){
 		if (is_empty_linkedList(linkedList)){
 			printf("Nothing to print the list is empty ! \n");
-			return new_linkedList();
+			return;
 		}
 
 		NodeList *node = linkedList -> first;
@@ -394,7 +395,7 @@ Stack new_stack(void){
 		NodeList *node = linkedList -> first;
 
 		while (node != NULL){
-			if (node -> player.pseudo == pseudo){
+			if (strcmp(node -> player.pseudo, pseudo) == 0){
 				return true;
 			}
 			
@@ -404,17 +405,15 @@ Stack new_stack(void){
 	}
 
 	LinkedList addLast(LinkedList linkedList, Player *new_player){
-		NodeList *node = NULL;
-		node = malloc(sizeof(*node));
-		
-		if(node == NULL){
-			fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
-			exit(EXIT_FAILURE);
-		}
-
 		if (containsPlayer(linkedList, new_player -> pseudo) == true){
 			printf("This element already exist in the linkedList!\n ");
 			return linkedList;	
+		}
+
+		NodeList *node = malloc(sizeof(*node));
+		if(node == NULL){
+			fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
+			exit(EXIT_FAILURE);
 		}
 		
 		node -> player.id = new_player -> id;
@@ -433,30 +432,30 @@ Stack new_stack(void){
 				fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
 			    exit(EXIT_FAILURE);
 			}
-			
+
 			linkedList -> first = node;
+			linkedList -> last = node;
 			linkedList -> length = 0;
 		}else{
 			linkedList -> last -> next = node;
 			node -> previous = linkedList -> last;
+			linkedList -> last = node;
 		}
 
-		linkedList -> last = node;
 		linkedList -> length++;
+		return linkedList;
 	}
 
 	LinkedList addFirst(LinkedList linkedList, Player *new_player){
-		NodeList *node = NULL;
-		node = malloc(sizeof(*node));
-		
-		if(node == NULL){
-			fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
-			exit(EXIT_FAILURE);
-		}
-
 		if (containsPlayer(linkedList, new_player -> pseudo) == true){
 			printf("This element already exist in the linkedList!\n ");
 			return linkedList;	
+		}
+
+		NodeList *node = malloc(sizeof(*node));
+		if(node == NULL){
+			fprintf(stderr, "Erreur d'allocation dynamique .\n") ;
+			exit(EXIT_FAILURE);
 		}
 		
 		node -> player.id = new_player -> id;
@@ -477,16 +476,16 @@ Stack new_stack(void){
 			}
 			
 			linkedList -> first = node;
+			linkedList -> last = node;
 			linkedList -> length = 0;
 		}else{
-
 			linkedList -> first -> previous = node;
 			node -> next = linkedList -> first;
 			linkedList -> first = node;
 		}
-		
-		linkedList -> last = node;
+
 		linkedList -> length++;
+		return linkedList;
 	}
 
 	LinkedList removeLast(LinkedList linkedList){
@@ -496,6 +495,7 @@ Stack new_stack(void){
 		}
 			
 		if (linkedList -> first == linkedList -> last){
+			free(linkedList -> first);
 			free(linkedList);
 			return new_linkedList();
 		}
@@ -519,6 +519,7 @@ Stack new_stack(void){
 		}
 			
 		if (linkedList -> first == linkedList -> last){
+			free(linkedList -> first);
 			free(linkedList);
 			return new_linkedList();
 		}
@@ -537,5 +538,5 @@ Stack new_stack(void){
 
 	void clear_linkedList(LinkedList linkedList){
 		 while (linkedList != NULL)
-		 	removeFirst(linkedList);
+		 	linkedList = removeFirst(linkedList);
 	}

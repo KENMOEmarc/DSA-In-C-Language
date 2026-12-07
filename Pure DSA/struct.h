@@ -1,12 +1,23 @@
 #if !defined(__STRUCT_H_)
 #define __STRUCT_H_
 
+#include <stddef.h>
+
 	//---------------------------------------------Bool-Enum---------------------------------------//
 
-    typedef enum{
+#ifdef __cplusplus
+    typedef enum Boolean {
+		FALSE,
+		TRUE
+	} Boolean;
+#else
+    typedef enum Boolean {
 		false,
-		true
-	}Boolean;
+		true,
+		FALSE = false,
+		TRUE = true
+	} Boolean;
+#endif
 
 	//-----------------------------------------------PLayer---------------------------------------//
 	
@@ -50,9 +61,9 @@
 	void print_queue();
 	Boolean find_player(char pseudo[]);
 
-	static QueueElement* first = NULL;
-	static QueueElement* last = NULL;
-    static int queue_length;
+	extern QueueElement* first;
+	extern QueueElement* last;
+	extern int queue_length;
 
 	//-----------------------------------------------List------------------------------------------//
 
@@ -77,15 +88,15 @@
 
 	typedef struct NodeList{
         Player player;
-		struct PlayerList *previous;
-		struct PlayerList *next;
+		struct NodeList *previous;
+		struct NodeList *next;
     }NodeList;
 
 	typedef struct LinkedList{
         int length;
 		struct NodeList *first;
 		struct NodeList *last;
-    }*LinkedList;
+    } LinkedListInternal, *LinkedList;
 
 	Boolean is_empty_linkedList(LinkedList linkedList);
 	LinkedList new_linkedList();
