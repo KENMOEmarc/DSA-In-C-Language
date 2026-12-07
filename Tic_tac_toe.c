@@ -1,9 +1,7 @@
-/*********************************************************************/
-  Programme de  morpion. Le jeu s'arrete qd l'un des joueurs a gagne
-  (ie 3 pions semblables sur une ligne, colonne ou diagonale) ou qd
-  la grille est pleine.
-
-**********************************************************************/
+/*
+ * Programme de morpion. Le jeu s'arrete quand l'un des joueurs a gagne
+ * (3 pions sur une ligne, colonne ou diagonale) ou quand la grille est pleine.
+ */
 #include <stdio.h>
 #define NB_LIG 3
 #define NB_COL 3
@@ -169,7 +167,6 @@ int main() {
   }while(!testeFinJeu());
   return 1;
 }
-
 
 
 
