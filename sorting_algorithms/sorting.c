@@ -1,15 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "tris.h"
+#include "sorting.h"
 
     int *binarySearch(int *array, int arrayLength, int value){
-        int *index = &value;
         int i = 0;
 
         for(i = 0; i < arrayLength; i++){
-            if (*(array + i) == *index){
-                printf("Value found at @%p \n",index);
-                return index;
+            if (*(array + i) == value){
+                printf("Value found at @%p \n",(void *)(array + i));
+                return array + i;
             } 
         }
         printf("We have not found this value into array \n");
@@ -17,20 +16,19 @@
     }
 
     int *dichotomicSearch(int *array, int arrayLength, int value){
-        int midle = ( arrayLength / 2);
-        int *rightPart = NULL;
-
-        if(*(array + midle) == value){
-            return (array + midle);
-        }else if(value < *(array + midle)){
-            return dichotomicSearch(array, (midle - 1), value);
-        }else if (value < *(array + midle)){
-            rightPart = (array + midle + 1);
-            return dichotomicSearch(rightPart, (arrayLength - midle) ,value); 
-        }else{
-            printf("Value not found !");
-            return NULL;
+        int left = 0;
+        int right = arrayLength - 1;
+        while (left <= right) {
+            int midle = left + (right - left) / 2;
+            if (*(array + midle) == value)
+                return array + midle;
+            if (value < *(array + midle))
+                right = midle - 1;
+            else
+                left = midle + 1;
         }
+        printf("Value not found !");
+        return NULL;
     }   
 
     int *arrayMin(int *array, int arrayLength){
@@ -65,8 +63,6 @@
     }
 
     int pwr(int n,int p){
-        int i;
-
         if(p < 0){
             return-1;
         }else if (p == 0){
@@ -77,6 +73,11 @@
     }
 
     void divide(int a, int b, int * q, int* r){
+        if (b == 0) {
+            *r = 0;
+            *q = 0;
+            return;
+        }
         *r = a % b;
         *q = a/b;
     }
@@ -100,13 +101,11 @@
     }   
 
     void selectionSort(int *array, int arrayLength){
-    int i = 0;
-    int *min = NULL;
-
+        int i = 0;
         for(i = 0; i < arrayLength; i++){           
-            *min = arrayMin((array + i), (arrayLength - i));
+            int *min = arrayMin((array + i), (arrayLength - i));
             printf(" \n min : %d", *min);
-            swapValue(min, (array + i));         
+            swapValue(min, (array + i));
         }
         printf("\n After sorting \n");        
     }

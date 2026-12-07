@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "tris.h"
+#include "sorting.h"
 
 int main(){
 
@@ -9,9 +9,17 @@ int main(){
     int *value = NULL;
 
     printf("Enter array's length : \n");
-    scanf("%d", &arrayLength);
+    if (scanf("%d", &arrayLength) != 1 || arrayLength <= 0) {
+        printf("Invalid array length\n");
+        return 1;
+    }
 
-    array = malloc(arrayLength * (sizeof(int)));
+    array = malloc((size_t)arrayLength * sizeof(*array));
+    if (array == NULL) {
+        printf("Memory allocation failed\n");
+        return 1;
+    }
+
     fillArray(array, arrayLength);
     value = (arrayMin(array, arrayLength));
     
