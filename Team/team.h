@@ -1,5 +1,5 @@
-#ifndef __TEAM_H_
-#define __TEAM_H_
+#ifndef TEAM_H
+#define TEAM_H
 	
 	typedef enum{
 		false,

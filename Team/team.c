@@ -1,33 +1,56 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "team.h"
 
-	void initPlayer(Player *player){
-		
-		char tname[20];
-		char tsurname[20];
-		short tyears;
-		short tscore;
-		
-		printf("Enter the player's name :\n");
-		scanf("%s", tname);
-		
-		strcpy(player->name, tname);
-		
-		printf("Enter the player's surname :\n");
-		scanf("%s", tsurname);
-		
-		strcpy(player->surname, tsurname);
-		
-		printf("How many years old ? :\n");
-		scanf("%d",&tyears);
-		
-		player->years = tyears;
-
-		do{
-			printf("Enter his score :\n");
-			scanf("%d", &tscore);
-		}while((tscore <= 0 || tscore > 100));
-	
-		player->score = tscore;
+static void readLine(char *buffer, size_t size)
+{
+	if (fgets(buffer, (int)size, stdin) == NULL) {
+		buffer[0] = '\0';
+		return;
 	}
+
+	if (strchr(buffer, '\n') == NULL && strchr(buffer, '\r') == NULL) {
+		int character;
+		while ((character = getchar()) != '\n' && character != EOF) {
+		}
+	}
+	buffer[strcspn(buffer, "\r\n")] = '\0';
+}
+
+void initPlayer(Player *player)
+{
+	char name[sizeof player->name];
+	char surname[sizeof player->surname];
+	char input[32];
+	char *end;
+	long years;
+	long score;
+
+	if (player == NULL) {
+		return;
+	}
+
+	printf("Enter the player's name :\n");
+	readLine(name, sizeof name);
+	strcpy(player->name, name);
+
+	printf("Enter the player's surname :\n");
+	readLine(surname, sizeof surname);
+	strcpy(player->surname, surname);
+
+	printf("How many years old ? :\n");
+	do {
+		readLine(input, sizeof input);
+		years = strtol(input, &end, 10);
+	} while (*input == '\0' || *end != '\0' || years < 0 || years > 32767);
+	player->years = (short)years;
+
+	do {
+		printf("Enter his score :\n");
+		readLine(input, sizeof input);
+		score = strtol(input, &end, 10);
+	} while (*input == '\0' || *end != '\0' || score <= 0 || score > 100);
+
+	player->score = (short)score;
+}
